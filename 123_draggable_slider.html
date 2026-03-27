@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Draggable Slider UI</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap');
+
+        body {
+            background-color: #ff9ff3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Nunito', sans-serif;
+            color: #222f3e;
+            overflow: hidden;
+        }
+
+        h1 { margin: 0 0 40px; font-size: 2.5rem; text-align: center; color: white;}
+
+        .slider-wrap {
+            width: 100%;
+            max-width: 900px;
+            overflow: hidden;
+            padding: 20px 10px;
+            cursor: grab;
+        }
+
+        .slider-wrap:active { cursor: grabbing; }
+
+        .slider-inner {
+            display: flex;
+            gap: 30px;
+            /* Will be transformed by JS */
+            transition: transform 0.1s ease-out;
+            pointer-events: none; /* so items inside don't steal cursor events */
+        }
+        
+        .slider-wrap:active .slider-inner {
+            transition: none; /* disable transition while dragging */
+        }
+
+        /* Making items huge and colorful */
+        .item {
+            min-width: 250px;
+            height: 350px;
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 800;
+            user-select: none;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .item img {
+            width: 100%;
+            height: 70%;
+            object-fit: cover;
+            border-bottom: 5px solid #ff9ff3;
+        }
+        
+        .item span {
+            padding: 20px;
+            display: block;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Drag To Scroll</h1>
+
+    <div class="slider-wrap" id="slider">
+        <div class="slider-inner" id="sliderInner">
+            
+            <div class="item">
+                <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=2070&auto=format&fit=crop" alt="Shoe">
+                <span>Nike Air</span>
+            </div>
+            
+            <div class="item">
+                <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=2070&auto=format&fit=crop" alt="Headphones">
+                <span>Sony XM4</span>
+            </div>
+            
+            <div class="item">
+                <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1999&auto=format&fit=crop" alt="Watch">
+                <span>Smart Watch</span>
+            </div>
+            
+            <div class="item">
+                <img src="https://images.unsplash.com/photo-1546868871-7041f2a55e12?q=80&w=1664&auto=format&fit=crop" alt="Watch">
+                <span>Apple Watch</span>
+            </div>
+            
+            <div class="item">
+                <img src="https://images.unsplash.com/photo-1583394838336-acd977736f90?q=80&w=2084&auto=format&fit=crop" alt="Headphones">
+                <span>AirPods Pro</span>
+            </div>
+
+             <div class="item">
+                <img src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?q=80&w=2070&auto=format&fit=crop" alt="Camera">
+                <span>Polaroid</span>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        const slider = document.getElementById('slider');
+        const inner = document.getElementById('sliderInner');
+
+        let isDragging = false;
+        let startX;
+        let scrollLeft;
+
+        slider.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            startX = e.pageX - inner.offsetLeft;
+            scrollLeft = inner.style.transform;
+            
+            // Extract the actual numerical translation since transform returns string like translateX(-50px)
+            let currTransform = inner.style.transform;
+            if(!currTransform) scrollLeft = 0;
+            else {
+                scrollLeft = parseInt(currTransform.replace(/[^-\d.]/g, ''));
+            }
+        });
+
+        slider.addEventListener('mouseleave', () => {
+            isDragging = false;
+        });
+
+        slider.addEventListener('mouseup', () => {
+            isDragging = false;
+            checkBounds();
+        });
+
+        slider.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            e.preventDefault();
+            
+            const x = e.pageX - inner.offsetLeft;
+            const walk = (x - startX) * 1.5; // multiplier for scroll speed
+            
+            inner.style.transform = `translateX(${scrollLeft + walk}px)`;
+        });
+
+        // Prevent dragging the slider off screen
+        function checkBounds() {
+            let outerBox = slider.getBoundingClientRect();
+            let innerBox = inner.getBoundingClientRect();
+            
+            let currentX = innerBox.left - outerBox.left;
+            
+            if (currentX > 0) {
+                inner.style.transform = `translateX(0px)`;
+                inner.style.transition = `transform 0.4s ease-out`;
+                // Remove transition after it finished so drag is immediate again
+                setTimeout(()=> inner.style.transition = 'none', 400);
+            } 
+            else if (innerBox.right < outerBox.right) {
+                 // Boundary check for right side
+                 let maxTranslate = outerBox.width - innerBox.width;
+                 // If content is smaller than wrapper, lock to 0
+                 if (maxTranslate > 0) maxTranslate = 0; 
+
+                 inner.style.transform = `translateX(${maxTranslate}px)`;
+                 inner.style.transition = `transform 0.4s ease-out`;
+                 setTimeout(()=> inner.style.transition = 'none', 400);
+            }
+        }
+
+        // Disable native image drag Behavior completely
+        document.querySelectorAll('img').forEach(img => {
+            img.addEventListener('dragstart', (e) => e.preventDefault());
+        });
+
+    </script>
+</body>
+</html>
